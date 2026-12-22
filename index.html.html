@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#263b2b"><title>星露谷存档工坊</title>
+<style>
+:root{--bg:#f4f1e7;--panel:#fffdf7;--ink:#263b2b;--muted:#697568;--line:#ded8c8;--accent:#527b45;--gold:#d8a83e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#263b2b;color:#fff;padding:22px 18px 18px}header h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#d8e4d3;font-size:13px}
+main{max-width:850px;margin:auto;padding:15px 13px 45px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px;margin:12px 0;box-shadow:0 2px 8px #342a1210}
+h2{font-size:17px;margin:0 0 12px}.hint{color:var(--muted);font-size:13px;line-height:1.55}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+button,.filebtn{border:0;border-radius:10px;padding:11px 14px;background:var(--accent);color:#fff;font-weight:650;font-size:14px;cursor:pointer}
+button.secondary{background:#e9e5d8;color:var(--ink)}button.danger{background:#a84d40}.filebtn input{display:none}
+input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff;font:inherit;color:var(--ink);min-width:0}
+label{display:block;font-size:13px;color:var(--muted);margin:9px 0 5px}.field{flex:1;min-width:125px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
+.status{padding:10px 12px;border-radius:9px;background:#edf3e8;color:#31532d;font-size:13px;white-space:pre-wrap}.status.warn{background:#fff1df;color:#78521a}.status.err{background:#fbe9e7;color:#8a332a}
+.pill{display:inline-block;background:#eee9da;border-radius:99px;padding:4px 9px;font-size:12px;color:#655d4d}
+.hidden{display:none!important}.list{max-height:250px;overflow:auto;border:1px solid var(--line);border-radius:9px;margin-top:9px}.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;border-bottom:1px solid var(--line);font-size:13px}.item:last-child{border:0}
+.item input{max-width:105px;padding:7px}.item button{padding:7px 9px;font-size:12px}.small{font-size:12px;color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
+</style></head>
+<body>
+<header><h1>🌱 星露谷存档工坊</h1><p>iPhone 版 · 本地处理存档 · 不上传任何文件</p></header>
+<main>
+<div class="card">
+<h2>① 导入存档</h2>
+<p class="hint">在 iPhone「文件」App 中选择星露谷存档文件（通常名为 <b>SaveGameInfo</b> 或与农场名同名、无扩展名的文件）。建议先在游戏内退出到标题界面并关闭游戏。</p>
+<div class="row"><label class="filebtn">选择存档文件<input id="file" type="file"></label><button class="secondary" id="backupBtn" disabled>下载原始备份</button></div>
+<div id="fileStatus" class="status warn" style="margin-top:10px">尚未导入存档。</div>
+</div>
+<div id="editor" class="hidden">
+<div class="card"><h2>② 金币、生命值与体力</h2><div class="grid">
+<div class="field"><label>金币</label><input id="money" type="number" min="0"></div>
+<div class="field"><label>当前生命值</label><input id="health" type="number" min="0"></div>
+<div class="field"><label>最大生命值</label><input id="maxHealth" type="number" min="1"></div>
+<div class="field"><label>当前体力</label><input id="stamina" type="number" min="0"></div>
+<div class="field"><label>最大体力</label><input id="maxStamina" type="number" min="1"></div>
+</div><p class="hint">“无限”在存档修改中以设置极高数值实现；游戏可能会对数值设上限。</p><button id="applyStats">应用数值</button></div>
+
+<div class="card"><h2>③ 技能等级</h2><p class="hint">技能等级由经验值决定。此存档包含 6 项技能（含幸运），按等级 0–10 设置对应经验值。</p>
+<div class="grid" id="skills"></div><button id="applySkills">应用技能等级</button></div>
+
+<div class="card"><h2>④ 物品数量 / 稀有物品</h2><p class="hint">可修改背包中已有物品的数量。添加功能仅针对普通物品（Object）复制模板；工具、武器、戒指等特殊类型不能用普通物品模板安全创建。物品 ID 和版本兼容性需要进游戏验证。</p>
+<div class="row"><div class="field"><label>筛选物品</label><input id="itemSearch" placeholder="输入名称或物品 ID"></div><div class="field"><label>添加物品 ID（例如 74）</label><input id="newItemId" placeholder="物品 ID"></div><div style="align-self:end"><button id="addItem">复制物品</button></div></div>
+<div id="items" class="list"><div class="item">导入存档后显示背包物品</div></div>
+</div>
+
+<div class="card"><h2>⑤ NPC 友谊度 / 好感度</h2><p class="hint">修改存档中的 friendshipPoints（常见范围 0–2500；恋爱/结婚状态另有独立字段，不会在此自动改变）。</p>
+<div id="friends" class="list"><div class="item">导入存档后显示 NPC</div></div></div>
+
+<div class="card"><h2>⑥ 日期、季节与天气</h2><div class="grid">
+<div class="field"><label>年份</label><input id="year" type="number" min="1"></div>
+<div class="field"><label>季节</label><select id="season"><option>spring</option><option>summer</option><option>fall</option><option>winter</option></select></div>
+<div class="field"><label>日期（1–28）</label><input id="day" type="number" min="1" max="28"></div>
+<div class="field"><label>游戏内当前时间（存档不提供可安全修改字段）</label><input id="time" type="text" value="暂不支持" disabled></div>
+<div class="field"><label>明天天气</label><select id="weather"><option value="">不修改</option><option value="Sun">晴天</option><option value="Rain">下雨</option><option value="Storm">雷雨</option><option value="Snow">下雪</option><option value="Wind">刮风（如版本支持）</option></select></div>
+</div><button id="applyWorld">应用日期与天气</button><p class="hint">天气字段会随游戏版本变化；工具只会修改能识别到的字段。</p></div>
+
+<div class="card"><h2>⑦ 备份、恢复与导出</h2><p class="hint">原始文件在导入时保存在本页面内存中；“恢复原始存档”会撤销本次所有编辑。请勿刷新页面后才尝试恢复。</p>
+<div class="row"><button class="secondary" id="restore">恢复原始存档</button><button id="export">导出修改后的存档</button></div>
+<div id="exportStatus" class="small" style="margin-top:10px">尚未导出。</div></div>
+</div>
+<div class="card"><h2>使用须知</h2><p class="hint">本工具在浏览器本地解析 XML，不会联网上传存档。它是存档修改器，不是游戏运行时内存修改器，也不能在游戏画面上实时弹出作弊菜单。不同平台、版本和模组可能使用不同存档结构；若检测不到字段，工具会提示或跳过，不应强行导入。多人联机存档请不要使用。</p></div>
+<footer>星露谷存档工坊 · 第一版测试工具</footer>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+let xml=null, originalText='', fileName='StardewSave', root=null, player=null, itemNodes=[];
+const skillNames=['耕种','采矿','采集','钓鱼','战斗','幸运'];
+const xpForLevel=[0,100,380,770,1300,2150,3300,4800,6900,10000,15000];
+function direct(parent,name){return [...parent.children].find(x=>x.tagName===name)||null}
+function textOf(parent,name,def=''){const n=direct(parent,name);return n?n.textContent:def}
+function setText(parent,name,val){let n=direct(parent,name);if(!n){n=xml.createElement(name);parent.appendChild(n)}n.textContent=String(val);return n}
+function findPlayer(doc){let p=doc.getElementsByTagName('player')[0];return p||doc.getElementsByTagName('Farmer')[0]||null}
+function findEntry(parent,key){return [...parent.children].find(e=>textOf(e,'key')===key)||null}
+function childVal(parent,key,def=''){const n=direct(parent,key);return n?n.textContent:def}
+function parse(){
+ const parser=new DOMParser();xml=parser.parseFromString(originalText,'application/xml');
+ if(xml.getElementsByTagName('parsererror').length)throw Error('文件不是有效 XML 存档。');
+ root=xml.documentElement;player=findPlayer(xml);
+ if(!player)throw Error('未找到 player 节点。请确认选择的是游戏存档文件，而不是 SaveGameInfo。');
+ $('editor').classList.remove('hidden'); $('fileStatus').className='status';
+ $('fileStatus').textContent='已读取：'+fileName+'。识别到玩家节点，可以开始编辑。';
+ $('money').value=textOf(player,'money','0');
+ $('health').value=textOf(player,'health','100');$('maxHealth').value=textOf(player,'maxHealth','100');
+ $('stamina').value=textOf(player,'stamina','270');$('maxStamina').value=textOf(player,'maxStamina','270');
+ const xp=direct(player,'experiencePoints');$('skills').innerHTML='';
+ skillNames.forEach((name,i)=>{let v=0;if(xp){const vals=[...xp.children];v=Number(vals[i]?.textContent||0)}
+ const level=xpForLevel.reduce((a,x,j)=>v>=x?j:a,0);
+ const div=document.createElement('div');div.className='field';div.innerHTML='<label>'+name+'（当前 '+level+' 级）</label><select data-skill="'+i+'">'+Array.from({length:11},(_,n)=>'<option value="'+n+'" '+(n===level?'selected':'')+'>'+n+' 级</option>').join('')+'</select>';$('skills').appendChild(div)});
+ loadItems();loadFriends();loadWorld();
+}
+function applyStats(){[['money','money'],['health','health'],['maxHealth','maxHealth'],['stamina','stamina'],['maxStamina','maxStamina']].forEach(([id,tag])=>{let v=Math.max(0,Number($(id).value)||0);setText(player,tag,v)});$('fileStatus').textContent='基础数值已应用。'}
+function applySkills(){let xp=direct(player,'experiencePoints');if(!xp){xp=xml.createElement('experiencePoints');player.appendChild(xp)}
+ const current=[...xp.children];for(let i=0;i<6;i++){let node=current[i];if(!node){node=xml.createElement('int');xp.appendChild(node)}node.textContent=String(xpForLevel[Number(document.querySelector('[data-skill="'+i+'"]').value)]);}
+ $('fileStatus').textContent='技能经验值已应用。'}
+function itemLabel(n){return n.getAttribute('xsi:type')||n.getAttribute('type')||n.tagName}
+function loadItems(){
+ const items=direct(player,'items');itemNodes=items?[...items.children].filter(n=>n.tagName!=='null'&&n.textContent.trim()):[];
+ const q=$('itemSearch').value.toLowerCase();$('items').innerHTML='';
+ itemNodes.forEach((n,i)=>{let id=textOf(n,'itemId',textOf(n,'QualifiedItemId',textOf(n,'parentSheetIndex','?')));let name=textOf(n,'displayName',textOf(n,'name','物品'));let stack=Number(textOf(n,'stack','1'));let hay=(id+' '+name+' '+itemLabel(n)).toLowerCase();if(q&&!hay.includes(q))return;
+ const row=document.createElement('div');row.className='item';const left=document.createElement('span');left.textContent=name+' · ID '+id+' · '+itemLabel(n);const right=document.createElement('div');right.className='row';const inp=document.createElement('input');inp.type='number';inp.min='0';inp.value=stack;inp.setAttribute('aria-label','数量');const b=document.createElement('button');b.textContent='设置';b.onclick=()=>{let s=Math.max(0,Number(inp.value)||0);setText(n,'stack',s);$('fileStatus').textContent='已修改物品数量：'+name};right.append(inp,b);row.append(left,right);$('items').append(row)});
+ if(!itemNodes.length)$('items').innerHTML='<div class="item">未识别到背包物品节点。该存档结构可能与当前版本不同。</div>';
+}
+function loadFriends(){
+ const fd=direct(player,'friendshipData');$('friends').innerHTML='';
+ if(!fd){$('friends').innerHTML='<div class="item">未找到 friendshipData 节点。</div>';return}
+ [...fd.children].forEach(entry=>{const key=direct(entry,'key'),val=direct(entry,'value');if(!key||!val)return;
+ const keyText=key.textContent.trim(); const friendship=direct(val,'Friendship')||val;const points=direct(friendship,'Points');if(!points)return;
+ const row=document.createElement('div');row.className='item';const name=document.createElement('span');name.textContent=keyText;
+ const inp=document.createElement('input');inp.type='number';inp.min='0';inp.max='999999';inp.value=points.textContent;inp.setAttribute('aria-label',name.textContent+'友谊点数');
+ const b=document.createElement('button');b.textContent='设置';b.onclick=()=>{points.textContent=String(Math.max(0,Number(inp.value)||0));$('fileStatus').textContent='已修改 '+name.textContent+' 的友谊点数'};
+ row.append(name,inp,b);$('friends').append(row)});
+ if(!$('friends').children.length)$('friends').innerHTML='<div class="item">没有识别到可编辑的 NPC 友谊记录。</div>';
+}
+function worldParent(tag){return direct(root,tag)?root:player}
+function worldValue(tag,def){return textOf(worldParent(tag),tag,def)}
+function loadWorld(){
+ $('year').value=worldValue('year','1');$('day').value=worldValue('dayOfMonth','1');$('season').value=worldValue('currentSeason',worldValue('season','spring'));$('time').value=worldValue('timeOfDay','600');
+ const timeExists=!!(direct(root,'timeOfDay')||direct(player,'timeOfDay'));$('time').disabled=!timeExists;$('time').title=timeExists?'':'当前上传存档未包含 timeOfDay 字段，暂不写入该字段';
+}
+function applyWorld(){
+ [['year',Math.max(1,Number($('year').value)||1)],['dayOfMonth',Math.min(28,Math.max(1,Number($('day').value)||1))],['currentSeason',$('season').value]].forEach(([tag,val])=>setText(worldParent(tag),tag,val));
+ if(! $('time').disabled) setText(worldParent('timeOfDay'),'timeOfDay',Math.max(600,Number($('time').value)||600));
+ let weather=$('weather').value;if(weather){let target='weatherForTomorrow';if(direct(root,target))setText(root,target,weather);else $('fileStatus').textContent='日期已修改；未找到可识别的天气字段，天气未修改。';}
+ $('fileStatus').textContent=(weather?'日期与明天天气修改已写入（请在游戏中核验天气）。':'日期与季节修改已写入。')+($('time').disabled?' 当前存档未提供可确认的时间字段，时间未修改。':' 时间已修改。');
+}
+function serialize(){return new XMLSerializer().serializeToString(xml);}
+function download(data,name,type='application/octet-stream'){const blob=new Blob([data],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{originalText=await f.text();fileName=f.name||'StardewSave';$('backupBtn').disabled=false;parse()}catch(err){$('fileStatus').className='status err';$('fileStatus').textContent='读取失败：'+err.message;$('editor').classList.add('hidden')}});
+$('backupBtn').onclick=()=>download(originalText,fileName+'.original.bak');
+$('applyStats').onclick=applyStats;$('applySkills').onclick=applySkills;$('applyWorld').onclick=applyWorld;
+$('itemSearch').oninput=loadItems;
+$('addItem').onclick=()=>{
+ if(!itemNodes.length){alert('没有可复制的物品模板。');return}
+ const id=$('newItemId').value.trim();if(!id){alert('请输入物品 ID。');return}
+ const items=direct(player,'items');if(!items){alert('未找到背包 items 节点。');return}
+ const template=itemNodes.find(n=>n.getAttributeNS('http://www.w3.org/2001/XMLSchema-instance','type')==='Object' && (direct(n,'itemId')||direct(n,'parentSheetIndex')));
+ if(!template){alert('没有找到可安全复制的物品模板。');return}
+ const clone=template.cloneNode(true);if(direct(clone,'itemId'))setText(clone,'itemId',id);if(direct(clone,'parentSheetIndex'))setText(clone,'parentSheetIndex',id);if(direct(clone,'name'))setText(clone,'name','Object '+id);if(direct(clone,'displayName'))setText(clone,'displayName','Object '+id);setText(clone,'stack',1);items.appendChild(clone);loadItems();$('fileStatus').textContent='已创建物品节点（ID '+id+'）。不同物品类型可能需要额外字段，务必先备份并测试。';
+};
+$('restore').onclick=()=>{if(!originalText)return;try{parse();$('fileStatus').textContent='已从本次导入的原始备份恢复。'}catch(e){alert(e.message)}};
+$('export').onclick=()=>{if(!xml)return;const out=serialize();download(out,fileName.replace(/\.xml$/i,'')+'.modified');$('exportStatus').textContent='已导出修改后的存档。将文件放回正确的存档目录前，请先复制一份游戏原存档。'};
+})();
+</script></body></html>
